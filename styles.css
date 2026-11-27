@@ -1,0 +1,294 @@
+/* ============================================================================
+   Brewin Ikigai — stylesheet
+   Obsidian's theme colours only, so it reads in light and dark. Phone-first: 44 px targets, 16 px
+   inputs (so iOS doesn't zoom), room for the floating nav bar. Two Obsidian rules to beat:
+   `button:not(.clickable-icon)` paints every button (so chips use two classes), and on mobile
+   `input[type='text']` is stretched to full width (so inputs are scoped twice too).
+   ============================================================================ */
+
+/* Each circle's colour, for the diagram, its chips and its panel. */
+.brewin-ikigai-c-love { --brewin-ikigai-c: var(--color-red); }
+.brewin-ikigai-c-needs { --brewin-ikigai-c: var(--color-green); }
+.brewin-ikigai-c-good { --brewin-ikigai-c: var(--color-blue); }
+.brewin-ikigai-c-paid { --brewin-ikigai-c: var(--color-yellow); }
+
+/* Obsidian's own `.workspace-leaf-content .view-content` padding needs two classes to change. */
+.workspace-leaf-content .view-content.brewin-ikigai {
+  padding: 12px 16px 32px;
+  overflow-y: auto;
+}
+
+.brewin-ikigai-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.brewin-ikigai-title {
+  flex: 1;
+  font-size: 1.4em;
+  font-weight: 700;
+}
+.brewin-ikigai .brewin-ikigai-icon-btn {
+  color: var(--text-muted);
+  border-radius: 6px;
+}
+.brewin-ikigai .brewin-ikigai-icon-btn:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+
+/* Side by side when the pane is wide enough, stacked otherwise (a phone, a sidebar). */
+.brewin-ikigai-body { container-type: inline-size; }
+.brewin-ikigai-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@container (min-width: 760px) {
+  .brewin-ikigai-layout { grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); }
+  .brewin-ikigai-figure { position: sticky; top: 0; }
+}
+
+/* ── The diagram ───────────────────────────────────────────────────────────── */
+.brewin-ikigai-venn {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.brewin-ikigai-region, .brewin-ikigai-pill { cursor: pointer; outline: none; }
+.brewin-ikigai-circle {
+  fill: var(--brewin-ikigai-c);
+  fill-opacity: 0.16;
+  stroke: var(--brewin-ikigai-c);
+  stroke-width: 2;
+  transition: fill-opacity 120ms ease, stroke-width 120ms ease;
+}
+.brewin-ikigai-region:hover .brewin-ikigai-circle { fill-opacity: 0.24; }
+.brewin-ikigai-region.is-selected .brewin-ikigai-circle { fill-opacity: 0.34; stroke-width: 3.5; }
+.brewin-ikigai-region.is-related .brewin-ikigai-circle { stroke-width: 3.5; }
+.brewin-ikigai-region:focus-visible .brewin-ikigai-circle { stroke-width: 3.5; stroke-dasharray: 7 5; }
+.brewin-ikigai-label {
+  fill: var(--text-normal);
+  font-family: var(--font-interface);
+  font-size: 15px;
+  font-weight: 600;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.brewin-ikigai-label.brewin-ikigai-count { fill: var(--text-muted); font-size: 12px; font-weight: 500; }
+.brewin-ikigai-hit { fill: transparent; }
+.brewin-ikigai-pill-bg {
+  fill: var(--background-primary);
+  fill-opacity: 0.92;
+  stroke: var(--background-modifier-border);
+  stroke-width: 1.5;
+}
+.brewin-ikigai-pill-text {
+  fill: var(--text-muted);
+  font-family: var(--font-interface);
+  font-size: 13px;
+  font-style: italic;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.brewin-ikigai-pill.has-items .brewin-ikigai-pill-text { fill: var(--text-normal); font-style: normal; font-weight: 600; }
+.brewin-ikigai-centre .brewin-ikigai-pill-bg { stroke: var(--text-accent); }
+.brewin-ikigai-centre .brewin-ikigai-pill-text { fill: var(--text-accent); font-size: 15px; font-style: normal; font-weight: 700; }
+.brewin-ikigai-pill:hover .brewin-ikigai-pill-bg { stroke: var(--text-accent); }
+.brewin-ikigai-pill:focus-visible .brewin-ikigai-pill-bg { stroke: var(--text-accent); stroke-width: 2.5; }
+.brewin-ikigai-pill.is-selected .brewin-ikigai-pill-bg { fill: var(--interactive-accent); fill-opacity: 1; stroke: var(--interactive-accent); }
+.brewin-ikigai-pill.is-selected .brewin-ikigai-pill-text { fill: var(--text-on-accent); }
+.brewin-ikigai-hint {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  text-align: center;
+  margin: 6px auto 0;
+  max-width: 440px;
+}
+
+/* ── The panel ─────────────────────────────────────────────────────────────── */
+.brewin-ikigai-panel {
+  min-width: 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+  padding: 12px 14px 14px;
+}
+.brewin-ikigai-panel.brewin-ikigai-c-love,
+.brewin-ikigai-panel.brewin-ikigai-c-needs,
+.brewin-ikigai-panel.brewin-ikigai-c-good,
+.brewin-ikigai-panel.brewin-ikigai-c-paid { border-top: 3px solid var(--brewin-ikigai-c); }
+.brewin-ikigai-panel-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.brewin-ikigai-panel-head h3 { margin: 0; font-size: 1.15em; line-height: 1.3; }
+.brewin-ikigai-swatch { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; background: var(--brewin-ikigai-c); }
+.brewin-ikigai-emoji { flex: 0 0 auto; }
+.brewin-ikigai-badge {
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  min-width: 20px;
+  text-align: center;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--background-modifier-border);
+  color: var(--text-muted);
+}
+.brewin-ikigai-sub { color: var(--text-muted); font-size: var(--font-ui-small); margin: 0 0 8px; }
+.brewin-ikigai-section-label {
+  margin: 12px 0 6px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.brewin-ikigai-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.brewin-ikigai-add { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.brewin-ikigai .brewin-ikigai-add input[type="text"],
+.brewin-ikigai .brewin-ikigai-entry-main input[type="text"] { flex: 1 1 auto; width: auto; min-width: 0; }
+.brewin-ikigai .brewin-ikigai-field input[type="text"],
+.brewin-ikigai .brewin-ikigai-textarea,
+.brewin-ikigai-modal input[type="text"] { width: 100%; }
+.brewin-ikigai .brewin-ikigai-textarea { resize: vertical; min-height: 4.6em; font-family: inherit; }
+/* Fields stand out from the panel in both themes. */
+.brewin-ikigai .brewin-ikigai-input,
+.brewin-ikigai .brewin-ikigai-textarea {
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+}
+.brewin-ikigai .brewin-ikigai-input:focus,
+.brewin-ikigai .brewin-ikigai-textarea:focus { border-color: var(--interactive-accent); }
+.brewin-ikigai .brewin-ikigai-btn { flex: 0 0 auto; }
+
+/* Chips: which circles an entry is in. Coloured by the circle when on. */
+.brewin-ikigai-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.brewin-ikigai-chips-label { color: var(--text-muted); font-size: var(--font-ui-smaller); margin-right: 2px; }
+.brewin-ikigai .brewin-ikigai-chip {
+  height: auto;
+  padding: 3px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  box-shadow: none;
+  cursor: pointer;
+}
+.brewin-ikigai .brewin-ikigai-chip:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.brewin-ikigai .brewin-ikigai-chip.is-on {
+  background: color-mix(in srgb, var(--brewin-ikigai-c) 22%, var(--background-primary));
+  border-color: var(--brewin-ikigai-c);
+  color: var(--text-normal);
+}
+.brewin-ikigai-tag {
+  padding: 3px 11px;
+  border-radius: 14px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small);
+}
+
+.brewin-ikigai-prompts { margin-top: 10px; color: var(--text-muted); font-size: var(--font-ui-small); }
+/* Its own arrow: Obsidian's mobile styles hide the native marker. */
+.brewin-ikigai-prompts summary { cursor: pointer; user-select: none; list-style: none; display: flex; align-items: center; gap: 6px; }
+.brewin-ikigai-prompts summary::-webkit-details-marker { display: none; }
+.brewin-ikigai-prompts summary::before {
+  content: "";
+  width: 0; height: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent currentColor;
+  transition: transform 120ms ease;
+}
+.brewin-ikigai-prompts[open] summary::before { transform: rotate(90deg); }
+.brewin-ikigai-prompts ul { margin: 6px 0 2px; padding-left: 1.3em; }
+.brewin-ikigai-prompts li { margin: 2px 0; }
+
+.brewin-ikigai-list { margin-top: 6px; }
+.brewin-ikigai-entry {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-primary);
+  padding: 8px 10px;
+  margin: 8px 0 0;
+}
+.brewin-ikigai-entry-main { display: flex; align-items: center; gap: 8px; }
+.brewin-ikigai-entry-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; cursor: text; border-radius: 4px; }
+.brewin-ikigai-entry-text:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.brewin-ikigai-entry .brewin-ikigai-chips { margin-top: 6px; }
+
+.brewin-ikigai-field { margin-top: 12px; }
+.brewin-ikigai-field label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.brewin-ikigai-status { min-height: 1.2em; color: var(--text-faint); font-size: var(--font-ui-smaller); margin-top: 2px; }
+.brewin-ikigai .brewin-ikigai-use { margin-top: 6px; }
+
+.brewin-ikigai-overlaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 12px; }
+.brewin-ikigai .brewin-ikigai-overlap-card {
+  display: block;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: none;
+  cursor: pointer;
+}
+.brewin-ikigai .brewin-ikigai-overlap-card:hover { border-color: var(--interactive-accent); }
+.brewin-ikigai-overlap-name { font-size: var(--font-ui-smaller); font-weight: 600; color: var(--text-muted); margin-bottom: 2px; }
+.brewin-ikigai-overlap-words { font-size: var(--font-ui-small); }
+.brewin-ikigai-overlap-words.is-empty { color: var(--text-faint); font-style: italic; }
+
+.brewin-ikigai-empty { color: var(--text-muted); text-align: center; padding: 16px 8px 4px; font-size: var(--font-ui-small); }
+.brewin-ikigai-empty.brewin-ikigai-empty-small { text-align: left; padding: 0 0 4px; font-size: var(--font-ui-smaller); }
+.brewin-ikigai-missing { max-width: 560px; }
+.brewin-ikigai-missing p { color: var(--text-muted); }
+
+.brewin-ikigai-modal .brewin-ikigai-chips { margin-top: 12px; }
+.brewin-ikigai-modal-buttons { justify-content: flex-end; margin-top: 16px; }
+.brewin-ikigai-setting-prompts { width: 100%; min-width: 260px; }
+
+/* ── Phone ─────────────────────────────────────────────────────────────────── */
+body.is-phone .workspace-leaf-content .view-content.brewin-ikigai { padding-left: 12px; padding-right: 12px; }
+/* Small enough that the panel's heading shows below the diagram without scrolling. */
+body.is-phone .brewin-ikigai-venn { max-width: 330px; }
+body.is-phone .brewin-ikigai .brewin-ikigai-chip { min-height: 44px; padding: 0 12px; font-size: var(--font-ui-small); }
+body.is-phone .brewin-ikigai .brewin-ikigai-btn,
+body.is-phone .brewin-ikigai .brewin-ikigai-icon-btn { min-height: 44px; min-width: 44px; }
+body.is-phone .brewin-ikigai input[type="text"],
+body.is-phone .brewin-ikigai .brewin-ikigai-textarea { font-size: 16px; }
+body.is-phone .brewin-ikigai .brewin-ikigai-add input[type="text"],
+body.is-phone .brewin-ikigai .brewin-ikigai-entry-main input[type="text"],
+body.is-phone .brewin-ikigai .brewin-ikigai-field input[type="text"] { height: 44px; }
+body.is-phone .brewin-ikigai-entry-text { min-height: 44px; display: flex; align-items: center; }
+body.is-phone .brewin-ikigai-prompts summary { min-height: 44px; display: flex; align-items: center; }
+body.is-phone .brewin-ikigai .brewin-ikigai-overlap-card { min-height: 44px; }
+
+/* Room for Obsidian's phone navigation bar. The floating bar (and the one in auto full screen) is
+   fixed over the bottom of the view, and Obsidian only makes room for it in notes and Bases. Measured
+   from the bar itself, it drops to nothing while the keyboard is up, when the bar moves off screen. */
+body.is-phone { --brewin-ikigai-navbar-room: 0px; }
+body.is-phone.auto-full-screen {
+  --brewin-ikigai-navbar-room: max(0px, calc(var(--navbar-height, 0px) - var(--keyboard-height, 0px)));
+}
+body.is-phone.is-floating-nav {
+  --brewin-ikigai-navbar-room: max(0px, calc(var(--navbar-bottom-offset, 0px) + var(--navbar-height, 0px) - var(--keyboard-height, 0px)));
+}
+body.is-phone .workspace-leaf-content .view-content.brewin-ikigai {
+  padding-bottom: calc(var(--brewin-ikigai-navbar-room) + max(32px, var(--safe-area-inset-bottom, 0px)));
+}
