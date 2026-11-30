@@ -1,4 +1,5 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, SettingDefinitionItem } from "obsidian";
+import { Defs, grouped, heading, note, settingRow } from "./settingDefs";
 import { CIRCLES, CircleId, DEFAULT_PROMPTS } from "./ikigai";
 import type BrewinIkigaiPlugin from "./main";
 
@@ -33,14 +34,10 @@ export class IkigaiSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  display(): void {
-    const { containerEl } = this;
-    containerEl.empty();
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    const defs: Defs = [];
 
-    new Setting(containerEl)
-      .setName("Ikigai note")
-      .setDesc("The note your ikigai lives in, as a path from the vault's top folder. If it isn't there yet, Ikigai offers to create it.")
-      .addText((t) =>
+    defs.push(settingRow("Ikigai note", "The note your ikigai lives in, as a path from the vault's top folder. If it isn't there yet, Ikigai offers to create it.", (s) => s.addText((t) =>
         t
           .setPlaceholder("Ikigai.md")
           .setValue(this.plugin.settings.notePath)
@@ -48,29 +45,27 @@ export class IkigaiSettingTab extends PluginSettingTab {
             this.plugin.settings.notePath = v.trim() || DEFAULT_SETTINGS.notePath;
             await this.plugin.saveSettings();
           }),
-      );
+      )));
 
-    new Setting(containerEl).setName("Prompts").setHeading();
-    containerEl.createEl("p", {
-      cls: "setting-item-description",
-      text: "The questions shown with each circle while you fill it, one per line.",
-    });
+    defs.push(heading("Prompts"));
+    defs.push(note("The questions shown with each circle while you fill it, one per line."));
     for (const c of CIRCLES) {
-      new Setting(containerEl).setName(`${c.emoji} ${c.label}`).addTextArea((t) => {
+      defs.push(settingRow(`${c.emoji} ${c.label}`, undefined, (s) => s.addTextArea((t) => {
         t.setValue(this.plugin.settings.prompts[c.id].join("\n")).onChange(async (v) => {
           this.plugin.settings.prompts[c.id] = v.split("\n").map((x) => x.trim()).filter(Boolean);
           await this.plugin.saveSettings();
         });
         t.inputEl.rows = 4;
         t.inputEl.addClass("brewin-ikigai-setting-prompts");
-      });
+      })));
     }
-    new Setting(containerEl).addButton((b) =>
+    defs.push(settingRow("Reset the prompts", "Put back the original questions for all four circles.", (s) => s.addButton((b) =>
       b.setButtonText("Reset the prompts").onClick(async () => {
         this.plugin.settings.prompts = copyPrompts(DEFAULT_PROMPTS);
         await this.plugin.saveSettings();
-        this.display();
+        this.update();
       }),
-    );
+    )));
+    return grouped(defs);
   }
 }

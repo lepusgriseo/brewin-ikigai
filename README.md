@@ -28,6 +28,10 @@ The plugin changes only those lines, through `vault.process`. Anything else in t
 - **Ikigai note:** where the note lives.
 - **Prompts:** the questions shown with each circle, one per line.
 
+## Vault access
+
+Ikigai reads and writes one note, the one in its settings, and nothing else in the vault.
+
 ## Installing
 
 In Obsidian, open *Settings → Community plugins → Browse* and search for **Brewin Ikigai**. Until it
