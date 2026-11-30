@@ -376,7 +376,10 @@ export function setOverlap(text: string, id: OverlapId, field: OverlapField, val
     while (at - 1 > meet.start && lines[at - 1].trim() === "") at--;
     const block = ["", `### ${o.name} — ${o.meaning}`, "", `*${FIELD_LABEL.both}:* `, `*${FIELD_LABEL.words}:* `];
     lines.splice(at, 0, ...block);
-    sec = overlapSection(lines, id) as Section;
+    const added = overlapSection(lines, id);
+    // It was written just above; if it still can't be found, leave the note as it was.
+    if (!added) return text;
+    sec = added;
   }
   const line = `*${FIELD_LABEL[field]}:* ${v}`;
   for (let i = sec.start + 1; i < sec.end; i++) {

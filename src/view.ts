@@ -10,6 +10,7 @@ import {
 } from "./ikigai";
 import { Region, drawVenn, sameRegion } from "./venn";
 import type BrewinIkigaiPlugin from "./main";
+import { runAsync } from "./runAsync";
 
 export const VIEW_TYPE = "brewin-ikigai";
 
@@ -139,10 +140,10 @@ export class IkigaiView extends ItemView {
     box.createEl("p", { text: `It will live in ${this.plugin.store.path}: one plain note you can also read and edit by hand.` });
     const row = box.createDiv({ cls: "brewin-ikigai-row" });
     const create = row.createEl("button", { cls: "mod-cta brewin-ikigai-btn", text: "Create the note" });
-    create.addEventListener("click", async () => {
+    create.addEventListener("click", () => runAsync(async () => {
       await this.plugin.store.create(noteTemplate(this.plugin.settings.prompts));
       await this.reload();
-    });
+    }));
     const where = row.createEl("button", { cls: "brewin-ikigai-btn", text: "Choose where" });
     where.addEventListener("click", () => this.plugin.openSettings());
   }
