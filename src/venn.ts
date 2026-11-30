@@ -28,9 +28,20 @@ function el<K extends keyof SVGElementTagNameMap>(parent: Element, tag: K, attrs
   return e;
 }
 
+/**
+ * Names an SVG element with a <title> as its first child: the SVG way to give it an accessible name,
+ * shown as the browser's own tooltip. Not aria-label, which sends Obsidian's tooltip code (written
+ * for HTML elements) into an SVG element and throws.
+ */
+function titled<T extends SVGElement>(e: T, label: string): T {
+  const t = el(e, "title");
+  t.textContent = label;
+  return e;
+}
+
 /** A focusable, tappable group: Enter and Space work like a tap. */
 function button(parent: Element, cls: string, label: string, pressed: boolean, onPick: () => void): SVGGElement {
-  const g = el(parent, "g", { class: cls, role: "button", tabindex: 0, "aria-label": label, "aria-pressed": String(pressed) });
+  const g = titled(el(parent, "g", { class: cls, role: "button", tabindex: 0, "aria-pressed": String(pressed) }), label);
   g.addEventListener("click", onPick);
   g.addEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -44,7 +55,7 @@ function button(parent: Element, cls: string, label: string, pressed: boolean, o
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function drawVenn(parent: HTMLElement, doc: IkigaiDoc, selected: Region, onPick: (r: Region) => void): SVGSVGElement {
-  const svg = el(parent, "svg", { viewBox: "0 0 400 400", class: "brewin-ikigai-venn", role: "group", "aria-label": "Ikigai diagram" });
+  const svg = titled(el(parent, "svg", { viewBox: "0 0 400 400", class: "brewin-ikigai-venn", role: "group" }), "Ikigai diagram");
   const related = new Set<CircleId>(
     selected.kind === "overlap" ? OVERLAPS.find((o) => o.id === selected.id)!.circles : selected.kind === "centre" ? CIRCLES.map((c) => c.id) : [],
   );
