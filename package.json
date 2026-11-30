@@ -1,6 +1,6 @@
 {
   "name": "brewin-ikigai",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find your ikigai in Obsidian: four circles, their overlaps, and the centre, in one plain note",
   "main": "main.js",
   "type": "module",
@@ -9,7 +9,11 @@
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "test": "node --import tsx --test tests/*.test.ts"
   },
-  "keywords": ["obsidian", "ikigai", "purpose"],
+  "keywords": [
+    "obsidian",
+    "ikigai",
+    "purpose"
+  ],
   "author": "lepusalbus",
   "license": "MIT",
   "devDependencies": {

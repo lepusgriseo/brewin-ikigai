@@ -28,6 +28,13 @@ The plugin changes only those lines, through `vault.process`. Anything else in t
 - **Ikigai note:** where the note lives.
 - **Prompts:** the questions shown with each circle, one per line.
 
+## Installing
+
+In Obsidian, open *Settings → Community plugins → Browse* and search for **Brewin Ikigai**. Until it
+is listed there, install it from this repository with [BRAT](https://github.com/TfTHacker/obsidian42-brat),
+or copy `main.js`, `manifest.json` and `styles.css` from the latest release into
+`<vault>/.obsidian/plugins/brewin-ikigai/` and enable it.
+
 ## Building
 
 ```sh

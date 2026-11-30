@@ -62,7 +62,7 @@ export class IkigaiView extends ItemView {
   }
 
   private typing(): boolean {
-    const a = document.activeElement;
+    const a = activeDocument.activeElement;
     return !!a && this.contentEl.contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA");
   }
 

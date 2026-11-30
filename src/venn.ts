@@ -22,7 +22,7 @@ const LABEL: Record<CircleId, { x: number; y: number; lines: string[] }> = {
 const PILL: Record<OverlapId, [number, number]> = { passion: [146, 146], mission: [254, 146], vocation: [254, 254], profession: [146, 254] };
 
 function el<K extends keyof SVGElementTagNameMap>(parent: Element, tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
-  const e = document.createElementNS(NS, tag);
+  const e = activeDocument.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
   parent.appendChild(e);
   return e;
