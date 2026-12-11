@@ -1,8 +1,9 @@
 // The Venn diagram: four circles you tap to open, a label in each overlap and one in the centre.
-// Theme colours only (styles.css), so it reads in light and dark. Each overlap's tap area is 100×50
-// in a 400-wide drawing, which stays above 44 px however narrow a phone shows it (down to ~350 px).
+// Theme colours only (styles.css), so it reads in light and dark. Each overlap's tap area is at least
+// 100×54 in a 400-wide drawing: 44 px tall at the 330 px a phone draws it.
 
 import { CIRCLES, CircleId, IkigaiDoc, OVERLAPS, OverlapId, inAllFour, suggestionsFor } from "./ikigai";
+import { pillWidth } from "./exportImage";
 
 export type Region = { kind: "circle"; id: CircleId } | { kind: "overlap"; id: OverlapId } | { kind: "centre" };
 
@@ -65,6 +66,7 @@ export function drawVenn(parent: HTMLElement, doc: IkigaiDoc, selected: Region, 
     const on = selected.kind === "circle" && selected.id === c.id;
     const cls = `brewin-ikigai-region brewin-ikigai-c-${c.id}${on ? " is-selected" : ""}${related.has(c.id) ? " is-related" : ""}`;
     const g = button(svg, cls, `${c.label}, ${count(n, "entry", "entries")}`, on, () => onPick({ kind: "circle", id: c.id }));
+    g.dataset.circle = c.id;
     const [cx, cy] = CENTRE[c.id];
     el(g, "circle", { cx, cy, r: R, class: "brewin-ikigai-circle" });
   }
@@ -85,13 +87,16 @@ export function drawVenn(parent: HTMLElement, doc: IkigaiDoc, selected: Region, 
     const g = button(
       svg,
       `brewin-ikigai-pill${on ? " is-selected" : ""}${shared || written ? " has-items" : ""}`,
-      `${o.name}: ${count(shared, "shared entry", "shared entries")}${written ? ", written" : ""}`,
+      `${o.name}: ${count(shared, "shared entry", "shared entries")}${written ? ", written" : ""}. ${o.explain}`,
       on,
       () => onPick({ kind: "overlap", id: o.id }),
     );
-    el(g, "rect", { x: x - 50, y: y - 25, width: 100, height: 50, class: "brewin-ikigai-hit" });
-    el(g, "rect", { x: x - 44, y: y - 14, width: 88, height: 28, rx: 14, class: "brewin-ikigai-pill-bg" });
-    el(g, "text", { x, y: y + 5, class: "brewin-ikigai-pill-text" }).textContent = shared ? `${o.name} · ${shared}` : o.name;
+    const label = shared ? `${o.name} · ${shared}` : o.name;
+    const w = pillWidth(label, 13);
+    // 54 tall: still 44 px when a phone draws the diagram 330 wide.
+    el(g, "rect", { x: x - Math.max(50, w / 2 + 6), y: y - 27, width: Math.max(100, w + 12), height: 54, class: "brewin-ikigai-hit" });
+    el(g, "rect", { x: x - w / 2, y: y - 14, width: w, height: 28, rx: 14, class: "brewin-ikigai-pill-bg" });
+    el(g, "text", { x, y: y + 5, class: "brewin-ikigai-pill-text" }).textContent = label;
   }
 
   const on = selected.kind === "centre";
@@ -103,7 +108,7 @@ export function drawVenn(parent: HTMLElement, doc: IkigaiDoc, selected: Region, 
     on,
     () => onPick({ kind: "centre" }),
   );
-  el(g, "rect", { x: 152, y: 175, width: 96, height: 50, class: "brewin-ikigai-hit" });
+  el(g, "rect", { x: 148, y: 173, width: 104, height: 54, class: "brewin-ikigai-hit" });
   el(g, "rect", { x: 160, y: 185, width: 80, height: 30, rx: 15, class: "brewin-ikigai-pill-bg" });
   el(g, "text", { x: 200, y: 205, class: "brewin-ikigai-pill-text" }).textContent = doc.ikigai ? "Ikigai ✓" : "Ikigai";
   return svg;

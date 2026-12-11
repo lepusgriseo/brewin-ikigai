@@ -3,11 +3,14 @@
 // circles and holds two lines of your own; the centre holds the one sentence. Side by side when the
 // pane is wide, stacked on a phone.
 
-import { ItemView, Notice, TAbstractFile, WorkspaceLeaf, setIcon } from "obsidian";
+import { ItemView, Menu, Notice, Platform, TAbstractFile, WorkspaceLeaf, setIcon } from "obsidian";
 import {
-  CIRCLES, CircleId, IkigaiDoc, OVERLAPS, OverlapField, OverlapId, addEntry, circleById, circlesOf, inAllFour,
-  noteTemplate, overlapById, parse, removeEntry, renameEverywhere, setIkigai, setMembership, setOverlap, suggestionsFor,
+  CIRCLES, CircleId, EXAMPLES, FILLED_AT, GUIDE_STEPS, IkigaiDoc, OVERLAPS, earlierEntries, fillProgress, isBlank, OverlapField, OverlapId, addEntry, circleById, circlesOf, inAllFour,
+  moveEntry, noteTemplate, overlapById, parse, removeEntry, renameEverywhere, servedBy, servedLink, servedName, servesOf, setIkigai,
+  setMembership, setOverlap, setServes, suggestionsFor,
 } from "./ikigai";
+import { ServesModal, ServesOption, plannerOptions } from "./servesModal";
+import { changeLine, compareDocs, localISO, seasonOf } from "./snapshot";
 import { Region, drawVenn, sameRegion } from "./venn";
 import type BrewinIkigaiPlugin from "./main";
 import { runAsync } from "./runAsync";
@@ -26,6 +29,12 @@ export class IkigaiView extends ItemView {
   private pendingReload = false;
   private focusAdd = false;
   private reloadTimer: number | null = null;
+  /** The panel shows snapshots instead of the tapped region. */
+  private history = false;
+  /** The snapshot being compared with now, by path. */
+  private compareWith: string | null = null;
+  /** The guided fill's step, or null when it isn't running. */
+  private guideStep: number | null = null;
 
   constructor(leaf: WorkspaceLeaf, private plugin: BrewinIkigaiPlugin) {
     super(leaf);
@@ -100,6 +109,13 @@ export class IkigaiView extends ItemView {
   }
 
   private pick(r: Region): void {
+    if (this.guideStep !== null) this.guideStep = null;
+    if (this.history) {
+      this.history = false;
+      this.region = r;
+      this.editing = null;
+      return this.render();
+    }
     if (sameRegion(r, this.region)) return;
     this.region = r;
     this.editing = null;
@@ -114,6 +130,22 @@ export class IkigaiView extends ItemView {
     root.empty();
     const head = root.createDiv({ cls: "brewin-ikigai-head" });
     head.createDiv({ cls: "brewin-ikigai-title", text: "Ikigai" });
+    if (this.doc && this.plugin.settings.snapshotsOn) {
+      const hist = head.createEl("button", {
+        cls: `clickable-icon brewin-ikigai-icon-btn${this.history ? " is-active" : ""}`,
+        attr: { "aria-label": this.history ? "Back to the diagram's panel" : "Snapshots: how it has changed", "aria-pressed": String(this.history) },
+      });
+      setIcon(hist, "history");
+      hist.addEventListener("click", () => {
+        this.history = !this.history;
+        this.render();
+      });
+    }
+    if (this.doc && this.plugin.settings.exportOn) {
+      const img = head.createEl("button", { cls: "clickable-icon brewin-ikigai-icon-btn", attr: { "aria-label": "Export as an image" } });
+      setIcon(img, "image-down");
+      img.addEventListener("click", () => runAsync(async () => void (await this.plugin.exportImage())));
+    }
     const open = head.createEl("button", { cls: "clickable-icon brewin-ikigai-icon-btn", attr: { "aria-label": "Open the note" } });
     setIcon(open, "file-text");
     open.addEventListener("click", () => void this.plugin.openNote());
@@ -128,8 +160,20 @@ export class IkigaiView extends ItemView {
       cls: "brewin-ikigai-hint",
       text: "Tap a circle to add to it, an overlap to see what's in both, the centre for your ikigai.",
     });
+    this.progressStrip(figure, this.doc);
+    const served = this.plugin.settings.servesOn ? servedBy(this.doc) : [];
+    if (served.length) {
+      const line = figure.createEl("button", { cls: "brewin-ikigai-serves-line", attr: { "aria-label": "What your entries serve: open the centre" } });
+      line.createSpan({ cls: "brewin-ikigai-serves-line-label", text: "Serves " });
+      line.appendText(served.slice(0, 5).map((r) => `${servedName(r.serves)} (${r.entries.length})`).join(" · ") + (served.length > 5 ? ` · +${served.length - 5}` : ""));
+      line.addEventListener("click", () => this.pick({ kind: "centre" }));
+    }
     const panel = layout.createDiv({ cls: "brewin-ikigai-panel" });
-    if (this.region.kind === "circle") this.renderCircle(panel, this.region.id);
+    if (this.guideStep !== null) return this.renderGuide(panel);
+    if (this.history && !this.plugin.settings.snapshotsOn) this.history = false;
+    if (isBlank(this.doc) && !this.history && this.plugin.settings.guideOffer) this.guideOffer(panel);
+    if (this.history) this.renderHistory(panel);
+    else if (this.region.kind === "circle") this.renderCircle(panel, this.region.id);
     else if (this.region.kind === "overlap") this.renderOverlap(panel, this.region.id);
     else this.renderCentre(panel);
   }
@@ -228,6 +272,7 @@ export class IkigaiView extends ItemView {
     if (!items.length) {
       panel.createDiv({ cls: "brewin-ikigai-empty", text: "Nothing here yet. The prompts are a place to start." });
     }
+    if (items.length && Platform.isPhone) panel.createDiv({ cls: "brewin-ikigai-sub brewin-ikigai-hold-hint", text: "Hold an entry to edit it; drag ⠿ onto a circle to move it." });
     const list = panel.createDiv({ cls: "brewin-ikigai-list" });
     items.forEach((text, index) => this.renderEntry(list, id, text, index));
 
@@ -260,9 +305,27 @@ export class IkigaiView extends ItemView {
       ok.addEventListener("click", () => void save());
       window.setTimeout(() => input.focus(), 0);
     } else {
-      const span = main.createSpan({ cls: "brewin-ikigai-entry-text", text, attr: { role: "button", tabindex: "0", "aria-label": `Edit “${text}”` } });
+      const grip = main.createEl("button", { cls: "clickable-icon brewin-ikigai-icon-btn brewin-ikigai-grip", attr: { "aria-label": `Move “${text}”: drag it onto a circle, or choose one` } });
+      setIcon(grip, "grip-vertical");
+      this.dragFrom(grip, card, id, text);
+      grip.addEventListener("click", (e) => {
+        // From the keyboard (no pointer position): under the grip rather than at 0,0.
+        const r = grip.getBoundingClientRect();
+        this.entryMenu(e.detail === 0 ? { x: r.left, y: r.bottom } : { x: e.clientX, y: e.clientY }, id, index, text, false);
+      });
+      const span = main.createSpan({
+        cls: "brewin-ikigai-entry-text",
+        text,
+        attr: { role: "button", tabindex: "0", "aria-label": Platform.isPhone ? `“${text}”: hold to edit or move` : `Edit “${text}”` },
+      });
       const edit = () => { this.editing = { id, index }; this.render(); };
-      span.addEventListener("click", edit);
+      // On a phone a tap is too easy to make while scrolling: holding edits (and offers a move).
+      if (Platform.isPhone) this.onHold(span, (x, y) => this.entryMenu({ x, y }, id, index, text, true));
+      else span.addEventListener("click", edit);
+      span.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (!Platform.isPhone) this.entryMenu({ x: e.clientX, y: e.clientY }, id, index, text, true);
+      });
       span.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edit(); }
       });
@@ -273,6 +336,63 @@ export class IkigaiView extends ItemView {
 
     const inCircles = new Set(circlesOf(doc, text));
     this.circleChips(card, "Also in", id, (o) => inCircles.has(o), (o, on) => void this.write((t) => setMembership(t, text, o, on)));
+    if (this.plugin.settings.servesOn) this.servesRow(card, text);
+  }
+
+  /** What an entry serves: a chip each (a link opens its note), × to drop one, and "Serves…" to add. */
+  private servesRow(parent: HTMLElement, text: string): void {
+    const doc = this.doc as IkigaiDoc;
+    const serves = servesOf(doc, text);
+    const row = parent.createDiv({ cls: "brewin-ikigai-chips brewin-ikigai-serves" });
+    row.createSpan({ cls: "brewin-ikigai-chips-label", text: "Serves" });
+    for (const s of serves) {
+      const chip = row.createSpan({ cls: "brewin-ikigai-served" });
+      const link = servedLink(s);
+      const name = chip.createSpan({ cls: `brewin-ikigai-served-name${link ? " is-link" : ""}`, text: servedName(s) });
+      if (link) {
+        name.setAttrs({ role: "link", tabindex: "0", "aria-label": `Open ${servedName(s)}` });
+        const open = () => void this.app.workspace.openLinkText(link, this.plugin.store.path, "tab");
+        name.addEventListener("click", open);
+        name.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+        });
+      }
+      const x = chip.createEl("button", { cls: "clickable-icon brewin-ikigai-served-x", attr: { "aria-label": `${text} no longer serves ${servedName(s)}` } });
+      setIcon(x, "x");
+      x.addEventListener("click", () => void this.write((t) => setServes(t, text, serves.filter((v) => v !== s))));
+    }
+    const add = row.createEl("button", { cls: "brewin-ikigai-chip brewin-ikigai-serves-add", text: serves.length ? "＋" : "＋ Serves…", attr: { "aria-label": `What “${text}” serves` } });
+    add.addEventListener("click", () => {
+      const options: ServesOption[] = [
+        ...this.plugin.settings.pillars.map((p): ServesOption => ({ kind: "pillar", value: p, label: p })),
+        ...plannerOptions(this.app, this.plugin.store.path),
+      ];
+      new ServesModal(this.app, options, serves, (o) => void this.write((t) => setServes(t, text, [...serves, o.value]))).open();
+    });
+  }
+
+  /** The centre's "What it serves": each pillar, goal or project, with the entries serving it. */
+  private renderServed(panel: HTMLElement): void {
+    const doc = this.doc as IkigaiDoc;
+    const served = servedBy(doc);
+    const box = panel.createDiv({ cls: "brewin-ikigai-suggest" });
+    box.createDiv({ cls: "brewin-ikigai-section-label", text: `What it serves · ${served.length}` });
+    if (!served.length) {
+      box.createDiv({ cls: "brewin-ikigai-empty brewin-ikigai-empty-small", text: "Nothing linked yet. Under an entry, “Serves…” names the pillar, goal or project it's for." });
+      return;
+    }
+    const list = box.createDiv({ cls: "brewin-ikigai-served-list" });
+    for (const row of served) {
+      const line = list.createDiv({ cls: "brewin-ikigai-served-row" });
+      const link = servedLink(row.serves);
+      const name = line.createSpan({ cls: `brewin-ikigai-served-name${link ? " is-link" : ""}`, text: servedName(row.serves) });
+      if (link) {
+        name.setAttrs({ role: "link", tabindex: "0" });
+        name.addEventListener("click", () => void this.app.workspace.openLinkText(link, this.plugin.store.path, "tab"));
+      }
+      line.createSpan({ cls: "brewin-ikigai-served-count", text: `${row.entries.length}` });
+      line.createDiv({ cls: "brewin-ikigai-served-entries", text: row.entries.join(" · ") });
+    }
   }
 
   /** A one-line or multi-line field saved when you leave it. */
@@ -307,6 +427,7 @@ export class IkigaiView extends ItemView {
     const [a, b] = o.circles.map(circleById);
     const shared = suggestionsFor(doc, id);
     this.panelHead(panel, o.name, { sub: `${a.label} + ${b.label.toLowerCase()}` });
+    panel.createDiv({ cls: "brewin-ikigai-explain", text: o.explain });
 
     const sug = panel.createDiv({ cls: "brewin-ikigai-suggest" });
     sug.createDiv({ cls: "brewin-ikigai-section-label", text: `In both lists · ${shared.length}` });
@@ -352,10 +473,368 @@ export class IkigaiView extends ItemView {
       const words = doc.overlaps[o.id].words;
       const card = grid.createEl("button", { cls: "brewin-ikigai-overlap-card", attr: { "aria-label": `${o.name}: ${words || "not written yet"}` } });
       card.createDiv({ cls: "brewin-ikigai-overlap-name", text: `${o.name} · ${suggestionsFor(doc, o.id).length} shared` });
+      card.createDiv({ cls: "brewin-ikigai-overlap-explain", text: o.explain });
       card.createDiv({ cls: `brewin-ikigai-overlap-words${words ? "" : " is-empty"}`, text: words || "Not written yet" });
       card.addEventListener("click", () => this.pick({ kind: "overlap", id: o.id }));
     }
 
     this.field(panel, "My ikigai", doc.ikigai, true, "One sentence, where all four meet.", (v) => this.write((t) => setIkigai(t, v)));
+    if (this.plugin.settings.servesOn) this.renderServed(panel);
+  }
+
+  /** Snapshots: take one, see the list, and compare one with now. */
+  private renderHistory(panel: HTMLElement): void {
+    const doc = this.doc as IkigaiDoc;
+    this.panelHead(panel, "Snapshots", { emoji: "🕰", sub: "A dated copy of the diagram, kept as its own note. Take one each season to see how it moves." });
+    const snaps = this.plugin.store.snapshots();
+    const today = localISO();
+    const season = seasonOf(today);
+    const row = panel.createDiv({ cls: "brewin-ikigai-row brewin-ikigai-history-actions" });
+    const taken = snaps.some((s) => s.date === today);
+    const take = row.createEl("button", { cls: "mod-cta brewin-ikigai-btn", text: taken ? "Take it again today" : "Take a snapshot" });
+    take.addEventListener("click", () => runAsync(async () => {
+      const path = await this.plugin.snapshot();
+      if (path) this.compareWith = null;
+    }));
+    if (!snaps.some((s) => seasonOf(s.date) === season)) {
+      panel.createDiv({ cls: "brewin-ikigai-empty brewin-ikigai-empty-small brewin-ikigai-history-nudge", text: `No snapshot in ${season} yet.` });
+    }
+    if (!snaps.length) {
+      panel.createDiv({ cls: "brewin-ikigai-empty", text: `Snapshots go in ${this.plugin.store.snapshotsFolder}. Take the first, then another next season, and this shows what changed.` });
+      return;
+    }
+    const list = panel.createDiv({ cls: "brewin-ikigai-history-list" });
+    for (const s of snaps) {
+      const on = this.compareWith === s.path;
+      const b = list.createEl("button", { cls: `brewin-ikigai-history-row${on ? " is-on" : ""}`, attr: { "aria-pressed": String(on), "aria-label": `Compare ${s.date} with now` } });
+      b.createSpan({ cls: "brewin-ikigai-history-date", text: s.date });
+      b.createSpan({ cls: "brewin-ikigai-history-season", text: seasonOf(s.date) });
+      b.addEventListener("click", () => {
+        this.compareWith = on ? null : s.path;
+        this.render();
+      });
+    }
+    if (!this.compareWith) return;
+    const box = panel.createDiv({ cls: "brewin-ikigai-compare" });
+    const path = this.compareWith;
+    void this.plugin.store.readPath(path).then((text) => {
+      if (text === null || this.compareWith !== path) return;
+      const change = compareDocs(parse(text), doc);
+      const date = snaps.find((s) => s.path === path)?.date ?? "";
+      box.createDiv({ cls: "brewin-ikigai-section-label", text: `Since ${date}` });
+      if (change.same) {
+        box.createDiv({ cls: "brewin-ikigai-empty brewin-ikigai-empty-small", text: "Nothing has changed since then." });
+        return;
+      }
+      for (const c of change.circles) {
+        const card = box.createDiv({ cls: `brewin-ikigai-compare-circle brewin-ikigai-c-${c.id}` });
+        const head = card.createDiv({ cls: "brewin-ikigai-compare-head" });
+        head.createSpan({ cls: `brewin-ikigai-swatch brewin-ikigai-c-${c.id}` });
+        head.createSpan({ text: circleById(c.id).label });
+        head.createSpan({ cls: "brewin-ikigai-compare-count", text: c.then === c.now ? `${c.now}` : `${c.then} → ${c.now}` });
+        if (!changeLine(c)) card.createDiv({ cls: "brewin-ikigai-compare-same", text: "No change" });
+        for (const e of c.added) card.createDiv({ cls: "brewin-ikigai-compare-added", text: `+ ${e}` });
+        for (const e of c.gone) card.createDiv({ cls: "brewin-ikigai-compare-gone", text: `− ${e}` });
+      }
+      for (const o of change.overlaps) {
+        const card = box.createDiv({ cls: "brewin-ikigai-compare-circle" });
+        card.createDiv({ cls: "brewin-ikigai-compare-head", text: overlapById(o.id).name });
+        card.createDiv({ cls: "brewin-ikigai-compare-then", text: `Then: ${o.then || "not written"}` });
+        card.createDiv({ cls: "brewin-ikigai-compare-added", text: `Now: ${o.now || "not written"}` });
+      }
+      if (change.ikigai) {
+        const card = box.createDiv({ cls: "brewin-ikigai-compare-circle" });
+        card.createDiv({ cls: "brewin-ikigai-compare-head", text: "🎯 My ikigai" });
+        card.createDiv({ cls: "brewin-ikigai-compare-then", text: `Then: ${change.ikigai.then || "not written"}` });
+        card.createDiv({ cls: "brewin-ikigai-compare-added", text: `Now: ${change.ikigai.now || "not written"}` });
+      }
+    });
+  }
+
+  // ── The guided fill ──────────────────────────────────────────────────────────────────────────────
+
+  /** Starts the guided fill at its first step (or the given one). */
+  startGuide(step = 0): void {
+    this.history = false;
+    this.guideStep = Math.max(0, Math.min(GUIDE_STEPS.length - 1, step));
+    this.syncGuideRegion();
+    this.render();
+  }
+
+  /** The diagram lights the circle the guide is on, or the centre at the end. */
+  private syncGuideRegion(): void {
+    const step = GUIDE_STEPS[this.guideStep ?? 0];
+    if (step.kind === "circle") this.region = { kind: "circle", id: step.id };
+    else if (step.kind === "centre") this.region = { kind: "centre" };
+  }
+
+  private guideOffer(panel: HTMLElement): void {
+    const card = panel.createDiv({ cls: "brewin-ikigai-guide-offer" });
+    card.createDiv({ cls: "brewin-ikigai-guide-offer-title", text: "New here? Fill it in one circle at a time." });
+    card.createDiv({ cls: "brewin-ikigai-sub", text: "Four circles with their questions and an example or two, then the overlaps, then your sentence. About ten minutes; stop whenever you like." });
+    const b = card.createEl("button", { cls: "mod-cta brewin-ikigai-btn", text: "Start the guided fill" });
+    b.addEventListener("click", () => this.startGuide());
+  }
+
+  private renderGuide(panel: HTMLElement): void {
+    const doc = this.doc as IkigaiDoc;
+    const i = this.guideStep ?? 0;
+    const step = GUIDE_STEPS[i];
+    panel.addClass("brewin-ikigai-guide");
+    const top = panel.createDiv({ cls: "brewin-ikigai-guide-top" });
+    top.createSpan({ cls: "brewin-ikigai-guide-count", text: `Step ${i + 1} of ${GUIDE_STEPS.length}` });
+    const dots = top.createDiv({ cls: "brewin-ikigai-guide-dots", attr: { "aria-hidden": "true" } });
+    GUIDE_STEPS.forEach((s, j) => dots.createSpan({ cls: `brewin-ikigai-guide-dot${j === i ? " is-on" : j < i ? " is-done" : ""}${s.kind === "circle" ? ` brewin-ikigai-c-${s.id}` : ""}` }));
+
+    if (step.kind === "circle") this.guideCircle(panel, step.id);
+    else if (step.kind === "overlaps") this.guideOverlaps(panel);
+    else {
+      this.panelHead(panel, "Where all four meet", { emoji: "🎯", sub: "Read your four overlaps, then try one sentence that holds them. It can change; a rough one beats none." });
+      const all = inAllFour(doc);
+      if (all.length) {
+        const row = panel.createDiv({ cls: "brewin-ikigai-chips" });
+        row.createSpan({ cls: "brewin-ikigai-chips-label", text: "In all four" });
+        for (const s of all) row.createSpan({ cls: "brewin-ikigai-tag", text: s });
+      }
+      for (const o of OVERLAPS) {
+        const words = doc.overlaps[o.id].words;
+        if (words) panel.createDiv({ cls: "brewin-ikigai-guide-recap", text: `${o.name}: ${words}` });
+      }
+      this.field(panel, "My ikigai", doc.ikigai, true, "One sentence, where all four meet.", (v) => this.write((t) => setIkigai(t, v)));
+    }
+
+    const nav = panel.createDiv({ cls: "brewin-ikigai-row brewin-ikigai-guide-nav" });
+    const later = nav.createEl("button", { cls: "brewin-ikigai-btn brewin-ikigai-guide-later", text: "Finish later" });
+    later.addEventListener("click", () => { this.guideStep = null; this.render(); });
+    nav.createDiv({ cls: "brewin-ikigai-guide-spacer" });
+    if (i > 0) {
+      const back = nav.createEl("button", { cls: "brewin-ikigai-btn", text: "Back" });
+      back.addEventListener("click", () => this.startGuide(i - 1));
+    }
+    const last = i === GUIDE_STEPS.length - 1;
+    const nextStep = GUIDE_STEPS[i + 1];
+    const next = nav.createEl("button", {
+      cls: "mod-cta brewin-ikigai-btn",
+      text: last ? "Done" : nextStep.kind === "circle" ? `Next: ${circleById(nextStep.id).short}` : nextStep.kind === "overlaps" ? "Next: the overlaps" : "Next: the centre",
+    });
+    next.addEventListener("click", () => {
+      // Whatever is typed but not added yet goes in first, so Next never loses it.
+      const pending = panel.querySelector<HTMLInputElement>(".brewin-ikigai-add input");
+      const go = () => (last ? ((this.guideStep = null), (this.region = { kind: "centre" }), this.render()) : this.startGuide(i + 1));
+      if (pending && pending.value.trim() && step.kind === "circle") {
+        const v = pending.value.trim();
+        runAsync(async () => {
+          if (!circlesOf(this.doc as IkigaiDoc, v).includes(step.id)) await this.write((t) => addEntry(t, step.id, v));
+          go();
+        });
+      } else go();
+    });
+  }
+
+  private guideCircle(panel: HTMLElement, id: CircleId): void {
+    const doc = this.doc as IkigaiDoc;
+    const c = circleById(id);
+    panel.addClass(`brewin-ikigai-c-${id}`);
+    this.panelHead(panel, c.label, { swatch: id, emoji: c.emoji, badge: doc.entries[id].length ? String(doc.entries[id].length) : undefined });
+    const prompts = this.plugin.settings.prompts[id] ?? [];
+    if (prompts.length) {
+      const ul = panel.createEl("ul", { cls: "brewin-ikigai-guide-prompts" });
+      for (const p of prompts) ul.createEl("li", { text: p });
+    }
+    const add = panel.createDiv({ cls: "brewin-ikigai-add" });
+    const input = add.createEl("input", {
+      type: "text",
+      cls: "brewin-ikigai-input",
+      attr: { placeholder: `Add to ${c.label.toLowerCase()}…`, enterkeyhint: "done", "aria-label": `Add to ${c.label.toLowerCase()}` },
+    });
+    const btn = add.createEl("button", { cls: "mod-cta brewin-ikigai-btn", text: "Add" });
+    const submit = async () => {
+      const v = input.value.trim();
+      if (!v) return input.focus();
+      if (circlesOf(this.doc as IkigaiDoc, v).includes(id)) {
+        new Notice(`“${v}” is already in ${c.label.toLowerCase()}.`);
+        return input.select();
+      }
+      this.focusAdd = true;
+      await this.write((t) => addEntry(t, id, v));
+    };
+    btn.addEventListener("click", () => void submit());
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); void submit(); }
+    });
+
+    const ex = panel.createDiv({ cls: "brewin-ikigai-chips brewin-ikigai-guide-examples" });
+    ex.createSpan({ cls: "brewin-ikigai-chips-label", text: "For example" });
+    for (const e of EXAMPLES[id]) ex.createSpan({ cls: "brewin-ikigai-guide-example", text: e });
+
+    const earlier = earlierEntries(doc, id);
+    if (earlier.length) {
+      const row = panel.createDiv({ cls: "brewin-ikigai-chips brewin-ikigai-guide-also" });
+      row.createSpan({ cls: "brewin-ikigai-chips-label", text: "Also here?" });
+      for (const e of earlier) {
+        const chip = row.createEl("button", { cls: `brewin-ikigai-chip brewin-ikigai-c-${id}`, text: `＋ ${e}`, attr: { "aria-label": `Add ${e} to ${c.label.toLowerCase()} too` } });
+        chip.addEventListener("click", () => void this.write((t) => setMembership(t, e, id, true)));
+      }
+      panel.createDiv({ cls: "brewin-ikigai-sub brewin-ikigai-guide-why", text: "What you wrote before, offered here too: an entry in two circles is how their overlap is found." });
+    }
+
+    const items = doc.entries[id];
+    if (items.length) {
+      const row = panel.createDiv({ cls: "brewin-ikigai-chips brewin-ikigai-guide-so-far" });
+      row.createSpan({ cls: "brewin-ikigai-chips-label", text: "So far" });
+      for (const e of items) row.createSpan({ cls: "brewin-ikigai-tag", text: e });
+    }
+    if (this.focusAdd) {
+      this.focusAdd = false;
+      input.focus();
+    }
+  }
+
+  private guideOverlaps(panel: HTMLElement): void {
+    const doc = this.doc as IkigaiDoc;
+    this.panelHead(panel, "Where they meet", { emoji: "🔗", sub: "Each overlap is what two circles share. Say in a line what each means for you; skip any that's empty." });
+    for (const o of OVERLAPS) {
+      const [a, b] = o.circles.map(circleById);
+      const box = panel.createDiv({ cls: "brewin-ikigai-guide-overlap" });
+      box.createDiv({ cls: "brewin-ikigai-guide-overlap-name", text: `${o.name} · ${a.short} + ${b.short}` });
+      box.createDiv({ cls: "brewin-ikigai-explain", text: o.explain });
+      const shared = suggestionsFor(doc, o.id);
+      if (shared.length) {
+        const row = box.createDiv({ cls: "brewin-ikigai-chips" });
+        for (const s of shared) row.createSpan({ cls: "brewin-ikigai-tag", text: s });
+      } else {
+        box.createDiv({ cls: "brewin-ikigai-empty brewin-ikigai-empty-small", text: `Nothing in both yet. Back in ${a.short.toLowerCase()} or ${b.short.toLowerCase()}, “Also here?” puts an entry in two circles.` });
+      }
+      this.field(box, `${o.name} in my words`, doc.overlaps[o.id].words, false, `What ${o.name.toLowerCase()} means for you`, (v) => this.write((t) => setOverlap(t, o.id, "words", v)));
+    }
+  }
+
+  // ── Moving and editing entries by touch ──────────────────────────────────────────────────────────
+
+  /** Edit, move to another circle, or remove: the menu for holding (phone), right-clicking or the grip. */
+  private entryMenu(at: { x: number; y: number }, id: CircleId, index: number, text: string, withEdit: boolean): Menu {
+    const doc = this.doc as IkigaiDoc;
+    const menu = new Menu();
+    if (withEdit) menu.addItem((i) => i.setTitle("Edit").setIcon("pencil").onClick(() => { this.editing = { id, index }; this.render(); }));
+    const inCircles = circlesOf(doc, text);
+    for (const c of CIRCLES) {
+      if (c.id === id) continue;
+      menu.addItem((i) =>
+        i.setTitle(inCircles.includes(c.id) ? `Leave it only in ${c.label.toLowerCase()}` : `Move to ${c.label.toLowerCase()}`)
+          .setIcon("arrow-right")
+          .onClick(() => void this.move(text, id, c.id)),
+      );
+    }
+    menu.addSeparator();
+    menu.addItem((i) => i.setTitle(`Remove from ${circleById(id).label.toLowerCase()}`).setIcon("trash-2").onClick(() => void this.write((t) => removeEntry(t, id, index))));
+    menu.showAtPosition(at);
+    return menu;
+  }
+
+  private async move(text: string, from: CircleId, to: CircleId): Promise<void> {
+    await this.write((t) => moveEntry(t, text, from, to));
+    new Notice(`Moved “${text}” to ${circleById(to).label.toLowerCase()}.`);
+  }
+
+  /** Calls `fire` when the element is held still for half a second, and swallows the tap after it. */
+  private onHold(el: HTMLElement, fire: (x: number, y: number) => void): void {
+    let timer: number | null = null;
+    let start: { x: number; y: number } | null = null;
+    let held = false;
+    const cancel = () => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+      start = null;
+    };
+    el.addEventListener("pointerdown", (e) => {
+      held = false;
+      start = { x: e.clientX, y: e.clientY };
+      timer = window.setTimeout(() => {
+        timer = null;
+        held = true;
+        navigator.vibrate?.(10);
+        fire(start?.x ?? e.clientX, start?.y ?? e.clientY);
+      }, 500);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) cancel();
+    });
+    el.addEventListener("pointerup", cancel);
+    el.addEventListener("pointercancel", cancel);
+    el.addEventListener("click", (e) => {
+      if (held) { e.preventDefault(); e.stopPropagation(); held = false; }
+    });
+  }
+
+  /** Dragging the grip onto a circle of the diagram moves the entry there. */
+  private dragFrom(grip: HTMLElement, card: HTMLElement, from: CircleId, text: string): void {
+    let ghost: HTMLElement | null = null;
+    let target: CircleId | null = null;
+    let origin: { x: number; y: number } | null = null;
+    const regions = () => Array.from(this.contentEl.querySelectorAll<SVGGElement>(".brewin-ikigai-region[data-circle]"));
+    const over = (x: number, y: number): CircleId | null => {
+      const hit = activeDocument.elementFromPoint(x, y)?.closest<SVGGElement>(".brewin-ikigai-region[data-circle]");
+      return (hit?.dataset.circle as CircleId | undefined) ?? null;
+    };
+    const end = () => {
+      ghost?.remove();
+      ghost = null;
+      origin = null;
+      card.removeClass("is-dragging");
+      for (const r of regions()) r.removeClass("is-drop");
+    };
+    grip.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      origin = { x: e.clientX, y: e.clientY };
+      target = null;
+      try {
+        grip.setPointerCapture(e.pointerId);
+      } catch {
+        /* no capture for this pointer: the drag still follows it over the grip's own events */
+      }
+    });
+    grip.addEventListener("pointermove", (e) => {
+      if (!origin) return;
+      if (!ghost) {
+        if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 6) return;
+        ghost = activeDocument.body.createDiv({ cls: "brewin-ikigai-ghost", text });
+        card.addClass("is-dragging");
+      }
+      ghost.style.left = `${e.clientX + 12}px`;
+      ghost.style.top = `${e.clientY + 12}px`;
+      target = over(e.clientX, e.clientY);
+      for (const r of regions()) r.toggleClass("is-drop", r.dataset.circle === target && target !== from);
+    });
+    grip.addEventListener("pointerup", (e) => {
+      const dragged = !!ghost;
+      end();
+      if (!dragged) return;
+      // A drag is not a click: the grip's menu stays shut.
+      grip.addEventListener("click", (c) => { c.stopImmediatePropagation(); c.preventDefault(); }, { once: true, capture: true });
+      const to = over(e.clientX, e.clientY);
+      if (to && to !== from) void this.move(text, from, to);
+    });
+    grip.addEventListener("pointercancel", end);
+  }
+
+  /**
+   * How filled in it is: a bar per circle (three entries fill one), the overlaps and the sentence.
+   * The season review keeps the plugin only if this fills up; tapping it resumes the guide where
+   * it's needed.
+   */
+  private progressStrip(parent: HTMLElement, doc: IkigaiDoc): void {
+    const p = fillProgress(doc);
+    const strip = parent.createEl("button", { cls: `brewin-ikigai-progress${p.done ? " is-done" : ""}`, attr: { "aria-label": `${p.line}.${p.done ? "" : " Continue filling it in."}` } });
+    const bars = strip.createDiv({ cls: "brewin-ikigai-progress-bars", attr: { "aria-hidden": "true" } });
+    for (const c of p.circles) {
+      const bar = bars.createDiv({ cls: `brewin-ikigai-progress-bar brewin-ikigai-c-${c.id}` });
+      bar.createDiv({ cls: "brewin-ikigai-progress-fill" }).style.width = `${Math.min(1, c.entries / FILLED_AT) * 100}%`;
+    }
+    strip.createDiv({ cls: "brewin-ikigai-progress-line", text: p.done ? `✓ ${p.line}` : p.line });
+    if (p.done) return;
+    strip.addEventListener("click", () => {
+      const firstCircle = p.circles.findIndex((c) => !c.filled);
+      this.startGuide(firstCircle >= 0 ? firstCircle : p.overlapsWritten < 4 ? 4 : 5);
+    });
   }
 }

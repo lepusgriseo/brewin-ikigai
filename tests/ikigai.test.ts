@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  addEntry, circlesOf, inAllFour, isIkigaiNote, norm, noteTemplate, parse, removeEntry, renameEntry,
-  renameEverywhere, setIkigai, setMembership, setOverlap, suggestionsFor,
+  EXAMPLES, GUIDE_STEPS, OVERLAPS, addEntry, fillProgress, moveEntry, circlesOf, earlierEntries, inAllFour, isBlank, isIkigaiNote, norm, noteTemplate, parse, removeEntry, renameEntry,
+  renameEverywhere, servedBy, servedLink, servedName, servesList, servesOf, setIkigai, setMembership, setOverlap, setServes, suggestionsFor,
 } from "../src/ikigai.ts";
 
 // A note the way a person keeps it: frontmatter, a diagram, the prompts as callouts, their own
@@ -195,3 +195,83 @@ test("the template is a note this module reads as four empty circles, and keeps 
 });
 
 const CIRCLE_IDS = ["love", "needs", "good", "paid"] as const;
+
+test("an entry can name what it serves; the field never stops it matching its copies", () => {
+  let t = addEntry(NOTE, "love", "Baking bread [serves:: Body, [[Open a bakery|Bakery]]]");
+  t = addEntry(t, "good", "baking bread");
+  const doc = parse(t);
+  assert.deepEqual(doc.entries.love, ["Baking bread"]);
+  assert.deepEqual(circlesOf(doc, "Baking bread"), ["love", "good"]);
+  assert.deepEqual(servesOf(doc, "baking bread"), ["Body", "[[Open a bakery|Bakery]]"]);
+  assert.deepEqual(suggestionsFor(doc, "passion"), ["Baking bread"]);
+  assert.deepEqual(servedBy(doc).map((s) => [servedName(s.serves), s.entries]), [["Bakery", ["Baking bread"]], ["Body", ["Baking bread"]]]);
+  assert.equal(servedLink("[[Open a bakery|Bakery]]"), "Open a bakery");
+  assert.equal(servedLink("Body"), null);
+});
+
+test("setServes writes every copy; a rename keeps the field; a new copy takes it along", () => {
+  let t = addEntry(NOTE, "love", "Teaching");
+  t = addEntry(t, "paid", "Teaching");
+  t = setServes(t, "teaching", ["Skills", "[[Run a course]]"]);
+  assert.ok(t.includes("- Teaching [serves:: Skills, [[Run a course]]]"));
+  assert.equal(t.split("[serves::").length - 1, 2);
+  t = renameEverywhere(t, "Teaching", "Teaching adults");
+  assert.equal(t.split("- Teaching adults [serves:: Skills, [[Run a course]]]").length - 1, 2);
+  t = setMembership(t, "Teaching adults", "needs", true);
+  assert.deepEqual(parse(t).entries.needs, ["Teaching adults"]);
+  assert.equal(t.split("[serves::").length - 1, 3);
+  const cleared = setServes(t, "teaching adults", []);
+  assert.ok(!cleared.includes("serves::"));
+  assert.deepEqual(servesList("A, [[B, C]], [[D|e]], A"), ["A", "[[B, C]]", "[[D|e]]"]);
+});
+
+test("the guide: blank notes, its steps, and earlier entries offered for the next circle", () => {
+  assert.equal(isBlank(parse(noteTemplate())), true);
+  assert.equal(GUIDE_STEPS.length, 6);
+  let t = addEntry(noteTemplate(), "love", "Sailing");
+  t = addEntry(t, "love", "Baking");
+  assert.equal(isBlank(parse(t)), false);
+  t = addEntry(t, "needs", "baking");
+  assert.deepEqual(earlierEntries(parse(t), "needs"), ["Sailing"]);
+  assert.deepEqual(earlierEntries(parse(t), "good"), ["Sailing", "Baking"]);
+  assert.deepEqual(earlierEntries(parse(t), "love"), []);
+  for (const c of ["love", "needs", "good", "paid"] as const) assert.ok(EXAMPLES[c].length >= 2);
+});
+
+test("every overlap explains itself in one line", () => {
+  for (const o of OVERLAPS) {
+    assert.ok(o.explain.length > 20 && o.explain.length < 120, o.id);
+    assert.ok(!o.explain.includes("\n"));
+  }
+});
+
+test("moveEntry takes an entry to another circle with what it serves, once", () => {
+  let t = addEntry(NOTE, "love", "Woodwork [serves:: Body]");
+  t = moveEntry(t, "Woodwork", "love", "good");
+  let doc = parse(t);
+  assert.deepEqual(doc.entries.love, []);
+  assert.deepEqual(doc.entries.good, ["Woodwork"]);
+  assert.deepEqual(servesOf(doc, "woodwork"), ["Body"]);
+  t = addEntry(t, "paid", "Woodwork");
+  t = moveEntry(t, "woodwork", "paid", "good");
+  doc = parse(t);
+  assert.deepEqual(doc.entries.good, ["Woodwork"]);
+  assert.deepEqual(doc.entries.paid, []);
+  assert.equal(moveEntry(t, "Woodwork", "good", "good"), t);
+});
+
+test("fillProgress: a circle is filled at three different entries; done needs everything", () => {
+  let t = noteTemplate();
+  assert.equal(fillProgress(parse(t)).line, "0 of 4 circles filled · 0 of 4 overlaps · no sentence yet");
+  for (const e of ["Rowing", "rowing", "Maps", "Tea"]) t = addEntry(t, "love", e);
+  t = setOverlap(t, "passion", "words", "Making maps of rivers I row");
+  let p = fillProgress(parse(t));
+  assert.deepEqual(p.circles[0], { id: "love", entries: 3, filled: true });
+  assert.equal(p.line, "1 of 4 circles filled · 1 of 4 overlaps · no sentence yet");
+  for (const c of ["needs", "good", "paid"] as const) for (const e of ["A", "B", "C"]) t = addEntry(t, c, e);
+  for (const o of ["mission", "vocation", "profession"] as const) t = setOverlap(t, o, "words", "Something");
+  t = setIkigai(t, "Charting rivers for people who row them.");
+  p = fillProgress(parse(t));
+  assert.equal(p.done, true);
+  assert.equal(p.line, "Filled in: four circles, four overlaps and the sentence");
+});
