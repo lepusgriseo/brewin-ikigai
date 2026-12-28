@@ -20,7 +20,7 @@ const LABEL: Record<CircleId, { x: number; y: number; lines: string[] }> = {
   needs: { x: 338, y: 190, lines: ["World", "needs"] },
   paid: { x: 200, y: 338, lines: ["Paid for"] },
 };
-const PILL: Record<OverlapId, [number, number]> = { passion: [146, 146], mission: [254, 146], vocation: [254, 254], profession: [146, 254] };
+const PILL: Record<OverlapId, [number, number]> = { passion: [138, 146], mission: [262, 146], vocation: [266, 254], profession: [134, 254] };
 
 function el<K extends keyof SVGElementTagNameMap>(parent: Element, tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
   const e = activeDocument.createElementNS(NS, tag);
@@ -110,6 +110,6 @@ export function drawVenn(parent: HTMLElement, doc: IkigaiDoc, selected: Region, 
   );
   el(g, "rect", { x: 148, y: 173, width: 104, height: 54, class: "brewin-ikigai-hit" });
   el(g, "rect", { x: 160, y: 185, width: 80, height: 30, rx: 15, class: "brewin-ikigai-pill-bg" });
-  el(g, "text", { x: 200, y: 205, class: "brewin-ikigai-pill-text" }).textContent = doc.ikigai ? "Ikigai ✓" : "Ikigai";
+  el(g, "text", { x: 200, y: 205, class: "brewin-ikigai-pill-text" }).textContent = "Ikigai";
   return svg;
 }

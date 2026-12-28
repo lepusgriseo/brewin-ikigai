@@ -4,14 +4,16 @@ import { App, Modal } from "obsidian";
 import { CIRCLES, CircleId } from "./ikigai";
 
 export class AddModal extends Modal {
-  private picked = new Set<CircleId>(["love"]);
+  private picked: Set<CircleId>;
 
-  constructor(app: App, private onAdd: (text: string, circles: CircleId[]) => Promise<void>) {
+  constructor(app: App, private onAdd: (text: string, circles: CircleId[]) => Promise<void>, start: CircleId[] = ["love"]) {
     super(app);
+    this.picked = new Set(start);
   }
 
   onOpen(): void {
     const { contentEl } = this;
+    this.modalEl.addClass("brewin-ikigai-window");
     contentEl.addClass("brewin-ikigai", "brewin-ikigai-modal");
     this.titleEl.setText("Add to your ikigai");
     const input = contentEl.createEl("input", {
@@ -39,8 +41,9 @@ export class AddModal extends Modal {
       }
     };
     draw();
-    const row = contentEl.createDiv({ cls: "brewin-ikigai-row brewin-ikigai-modal-buttons" });
-    const add = row.createEl("button", { cls: "mod-cta brewin-ikigai-btn", text: "Add" });
+    const row = contentEl.createDiv({ cls: "brewin-ikigai-modal-buttons" });
+    row.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
+    const add = row.createEl("button", { cls: "mod-cta", text: "Add" });
     const submit = async () => {
       const v = input.value.trim();
       if (!v) return input.focus();

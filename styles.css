@@ -14,26 +14,10 @@
 
 /* Obsidian's own `.workspace-leaf-content .view-content` padding needs two classes to change. */
 .workspace-leaf-content .view-content.brewin-ikigai {
-  padding: 12px 16px 32px;
+  padding: 0 16px 32px;
   overflow-y: auto;
 }
-
-.brewin-ikigai-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 6px;
-}
-.brewin-ikigai-title {
-  flex: 1;
-  font-size: 1.4em;
-  font-weight: 700;
-}
-.brewin-ikigai .brewin-ikigai-icon-btn {
-  color: var(--text-muted);
-  border-radius: 6px;
-}
-.brewin-ikigai .brewin-ikigai-icon-btn:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.brewin-ikigai button.brewin-ikigai-icon-btn { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 
 /* Side by side when the pane is wide enough, stacked otherwise (a phone, a sidebar). */
 .brewin-ikigai-body { container-type: inline-size; }
@@ -44,8 +28,9 @@
   align-items: start;
 }
 @container (min-width: 760px) {
-  .brewin-ikigai-layout { grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); }
-  .brewin-ikigai-figure { position: sticky; top: 0; }
+  .brewin-ikigai-layout { grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); gap: 0 32px; }
+  .brewin-ikigai-layout > .brewin-ikigai-panel { border-top: none; }
+  .brewin-ikigai-figure { position: sticky; top: 52px; }
 }
 
 /* ── The diagram ───────────────────────────────────────────────────────────── */
@@ -92,12 +77,12 @@
   fill: var(--text-muted);
   font-family: var(--font-interface);
   font-size: 13px;
-  font-style: italic;
   text-anchor: middle;
   pointer-events: none;
 }
 .brewin-ikigai-pill.has-items .brewin-ikigai-pill-text { fill: var(--text-normal); font-style: normal; font-weight: 600; }
 .brewin-ikigai-centre .brewin-ikigai-pill-bg { stroke: var(--text-accent); }
+.brewin-ikigai-centre:not(.has-items) .brewin-ikigai-pill-bg { stroke-dasharray: 5 4; }
 .brewin-ikigai-centre .brewin-ikigai-pill-text { fill: var(--text-accent); font-size: 15px; font-style: normal; font-weight: 700; }
 .brewin-ikigai-pill:hover .brewin-ikigai-pill-bg { stroke: var(--text-accent); }
 .brewin-ikigai-pill:focus-visible .brewin-ikigai-pill-bg { stroke: var(--text-accent); stroke-width: 2.5; }
@@ -112,38 +97,16 @@
 }
 
 /* ── The panel ─────────────────────────────────────────────────────────────── */
-.brewin-ikigai-panel {
-  min-width: 0;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-secondary);
-  padding: 12px 14px 14px;
-}
-.brewin-ikigai-panel.brewin-ikigai-c-love,
-.brewin-ikigai-panel.brewin-ikigai-c-needs,
-.brewin-ikigai-panel.brewin-ikigai-c-good,
-.brewin-ikigai-panel.brewin-ikigai-c-paid { border-top: 3px solid var(--brewin-ikigai-c); }
+.brewin-ikigai-panel { min-width: 0; padding-top: 14px; border-top: 1px solid var(--background-modifier-border); }
 .brewin-ikigai-panel-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
 .brewin-ikigai-panel-head h3 { margin: 0; font-size: 1.15em; line-height: 1.3; }
 .brewin-ikigai-swatch { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; background: var(--brewin-ikigai-c); }
-.brewin-ikigai-emoji { flex: 0 0 auto; }
-.brewin-ikigai-badge {
-  font-size: var(--font-ui-smaller);
-  font-weight: 600;
-  min-width: 20px;
-  text-align: center;
-  padding: 0 7px;
-  border-radius: 10px;
-  background: var(--background-modifier-border);
-  color: var(--text-muted);
-}
+.brewin-ikigai-badge { color: var(--text-muted); font-size: var(--font-ui-small); font-variant-numeric: tabular-nums; }
 .brewin-ikigai-sub { color: var(--text-muted); font-size: var(--font-ui-small); margin: 0 0 8px; }
 .brewin-ikigai-section-label {
   margin: 12px 0 6px;
   font-size: var(--font-ui-smaller);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .brewin-ikigai-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -154,7 +117,7 @@
 .brewin-ikigai .brewin-ikigai-field input[type="text"],
 .brewin-ikigai .brewin-ikigai-textarea,
 .brewin-ikigai-modal input[type="text"] { width: 100%; }
-.brewin-ikigai .brewin-ikigai-textarea { resize: vertical; min-height: 4.6em; font-family: inherit; }
+.brewin-ikigai .brewin-ikigai-textarea { resize: vertical; min-height: 4.6em; border-radius: 6px; font-family: inherit; }
 /* Fields stand out from the panel in both themes. */
 .brewin-ikigai .brewin-ikigai-input,
 .brewin-ikigai .brewin-ikigai-textarea {
@@ -167,11 +130,11 @@
 
 /* Chips: which circles an entry is in. Coloured by the circle when on. */
 .brewin-ikigai-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-.brewin-ikigai-chips-label { color: var(--text-muted); font-size: var(--font-ui-smaller); margin-right: 2px; }
+.brewin-ikigai-chips-label { flex: 0 0 48px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .brewin-ikigai .brewin-ikigai-chip {
   height: auto;
   padding: 3px 11px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px solid var(--background-modifier-border);
   background: var(--background-primary);
   color: var(--text-muted);
@@ -187,7 +150,7 @@
 }
 .brewin-ikigai-tag {
   padding: 3px 11px;
-  border-radius: 14px;
+  border-radius: 6px;
   background: var(--background-primary);
   border: 1px solid var(--background-modifier-border);
   font-size: var(--font-ui-small);
@@ -210,17 +173,14 @@
 .brewin-ikigai-prompts li { margin: 2px 0; }
 
 .brewin-ikigai-list { margin-top: 6px; }
-.brewin-ikigai-entry {
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-primary);
-  padding: 8px 10px;
-  margin: 8px 0 0;
-}
-.brewin-ikigai-entry-main { display: flex; align-items: center; gap: 8px; }
-.brewin-ikigai-entry-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; cursor: text; border-radius: 4px; }
+.brewin-ikigai-entry { border-bottom: 1px solid var(--background-modifier-border); }
+.brewin-ikigai-entry-main { display: flex; align-items: center; gap: 4px; min-height: 40px; }
+.brewin-ikigai-entry-line { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.brewin-ikigai-entry-also { display: inline-flex; align-items: center; gap: 5px; }
+.brewin-ikigai-entry-also .brewin-ikigai-swatch { width: 8px; height: 8px; }
+.brewin-ikigai-entry-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; padding: 4px 0; }
 .brewin-ikigai-entry-text:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
-.brewin-ikigai-entry .brewin-ikigai-chips { margin-top: 6px; }
+.brewin-ikigai-entry .brewin-ikigai-chips { margin: 2px 0 8px; }
 
 .brewin-ikigai-field { margin-top: 12px; }
 .brewin-ikigai-field label {
@@ -228,31 +188,16 @@
   margin-bottom: 4px;
   font-size: var(--font-ui-smaller);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .brewin-ikigai-status { min-height: 1.2em; color: var(--text-faint); font-size: var(--font-ui-smaller); margin-top: 2px; }
 .brewin-ikigai .brewin-ikigai-use { margin-top: 6px; }
 
-.brewin-ikigai-overlaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 12px; }
-.brewin-ikigai .brewin-ikigai-overlap-card {
-  display: block;
-  height: auto;
-  text-align: left;
-  white-space: normal;
-  padding: 8px 10px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-primary);
-  color: var(--text-normal);
-  box-shadow: none;
-  cursor: pointer;
-}
-.brewin-ikigai .brewin-ikigai-overlap-card:hover { border-color: var(--interactive-accent); }
-.brewin-ikigai-overlap-name { font-size: var(--font-ui-smaller); font-weight: 600; color: var(--text-muted); margin-bottom: 2px; }
+.brewin-ikigai-overlaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0 32px; margin-top: 12px; }
+.brewin-ikigai-overlaps > button.brewin-ikigai-overlap-card:not(.clickable-icon):not(.mod-cta) { display: block; height: auto; text-align: start; white-space: normal; padding: 10px 0; border: none; border-top: 1px solid var(--background-modifier-border); border-radius: 0; background: none; box-shadow: none; color: var(--text-normal); cursor: pointer; }
+.brewin-ikigai-overlap-name { font-weight: 600; }
 .brewin-ikigai-overlap-words { font-size: var(--font-ui-small); }
-.brewin-ikigai-overlap-words.is-empty { color: var(--text-faint); font-style: italic; }
+.brewin-ikigai-overlap-words.is-empty { color: var(--text-muted); }
 
 .brewin-ikigai-empty { color: var(--text-muted); text-align: center; padding: 16px 8px 4px; font-size: var(--font-ui-small); }
 .brewin-ikigai-empty.brewin-ikigai-empty-small { text-align: left; padding: 0 0 4px; font-size: var(--font-ui-smaller); }
@@ -260,7 +205,6 @@
 .brewin-ikigai-missing p { color: var(--text-muted); }
 
 .brewin-ikigai-modal .brewin-ikigai-chips { margin-top: 12px; }
-.brewin-ikigai-modal-buttons { justify-content: flex-end; margin-top: 16px; }
 .brewin-ikigai-setting-prompts { width: 100%; min-width: 260px; }
 
 /* ── Phone ─────────────────────────────────────────────────────────────────── */
@@ -275,7 +219,7 @@ body.is-phone .brewin-ikigai .brewin-ikigai-textarea { font-size: 16px; }
 body.is-phone .brewin-ikigai .brewin-ikigai-add input[type="text"],
 body.is-phone .brewin-ikigai .brewin-ikigai-entry-main input[type="text"],
 body.is-phone .brewin-ikigai .brewin-ikigai-field input[type="text"] { height: 44px; }
-body.is-phone .brewin-ikigai-entry-text { min-height: 44px; display: flex; align-items: center; }
+body.is-phone .brewin-ikigai-entry-text { min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
 body.is-phone .brewin-ikigai-prompts summary { min-height: 44px; display: flex; align-items: center; }
 body.is-phone .brewin-ikigai .brewin-ikigai-overlap-card { min-height: 44px; }
 
@@ -294,32 +238,15 @@ body.is-phone .workspace-leaf-content .view-content.brewin-ikigai {
 }
 
 /* ── What entries serve ────────────────────────────────────────────────────── */
-.brewin-ikigai-entry .brewin-ikigai-serves { margin-top: 4px; }
-.brewin-ikigai-served {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 1px 2px 1px 10px;
-  border-radius: 14px;
-  border: 1px solid var(--interactive-accent);
-  background: var(--background-primary);
-  font-size: var(--font-ui-smaller);
-}
+.brewin-ikigai-served { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 10px; border-radius: 6px; border: 1px solid var(--background-modifier-border); font-size: var(--font-ui-smaller); }
 .brewin-ikigai-served-name.is-link { color: var(--text-accent); cursor: pointer; }
 .brewin-ikigai-served-name.is-link:hover { text-decoration: underline; }
 .brewin-ikigai .brewin-ikigai-served-x { padding: 2px; height: auto; color: var(--text-faint); }
 .brewin-ikigai .brewin-ikigai-served-x svg { width: 12px; height: 12px; }
-.brewin-ikigai .brewin-ikigai-serves-add { border-style: dashed; }
+.brewin-ikigai button.brewin-ikigai-serves-add { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; border-style: dashed; }
+.brewin-ikigai-serves-add svg { width: 16px; height: 16px; }
 .brewin-ikigai-served-list { display: flex; flex-direction: column; gap: 6px; }
-.brewin-ikigai-served-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-primary);
-}
+.brewin-ikigai-served-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--background-modifier-border); }
 .brewin-ikigai-served-row .brewin-ikigai-served-name { font-weight: 600; }
 .brewin-ikigai-served-count { color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: 600; }
 .brewin-ikigai-served-entries { grid-column: 1 / -1; color: var(--text-muted); font-size: var(--font-ui-small); }
@@ -345,8 +272,6 @@ body.is-phone .workspace-leaf-content .view-content.brewin-ikigai {
   margin-right: 8px;
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 body.is-phone .brewin-ikigai-served { min-height: 44px; padding-left: 12px; font-size: var(--font-ui-small); }
 body.is-phone .brewin-ikigai .brewin-ikigai-served-x,
@@ -355,7 +280,6 @@ body.is-phone .brewin-ikigai .brewin-ikigai-serves-line { min-height: 44px; }
 body.is-phone .brewin-ikigai-served-name.is-link { padding: 12px 0; }
 
 /* ── Snapshots ─────────────────────────────────────────────────────────────── */
-.brewin-ikigai .brewin-ikigai-icon-btn.is-active { color: var(--text-accent); background: var(--background-modifier-hover); }
 .brewin-ikigai-history-actions { margin-top: 10px; }
 .brewin-ikigai-history-nudge { margin-top: 8px; }
 .brewin-ikigai-history-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -365,9 +289,9 @@ body.is-phone .brewin-ikigai-served-name.is-link { padding: 12px 0; }
   gap: 8px;
   height: auto;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
+  background: none;
   color: var(--text-normal);
   box-shadow: none;
   cursor: pointer;
@@ -376,14 +300,7 @@ body.is-phone .brewin-ikigai-served-name.is-link { padding: 12px 0; }
 .brewin-ikigai-history-date { font-weight: 600; font-variant-numeric: tabular-nums; }
 .brewin-ikigai-history-season { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .brewin-ikigai-compare { margin-top: 4px; }
-.brewin-ikigai-compare-circle {
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-primary);
-  padding: 8px 10px;
-  margin-top: 8px;
-  font-size: var(--font-ui-small);
-}
+.brewin-ikigai-compare-circle { padding: 8px 0; border-top: 1px solid var(--background-modifier-border); font-size: var(--font-ui-small); }
 .brewin-ikigai-compare-head { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 2px; }
 .brewin-ikigai-compare-count { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .brewin-ikigai-compare-same { color: var(--text-faint); }
@@ -396,13 +313,7 @@ body.is-phone .brewin-ikigai .brewin-ikigai-history-row { min-height: 44px; }
 .brewin-ikigai-probe { position: absolute; visibility: hidden; pointer-events: none; }
 
 /* ── The guided fill ───────────────────────────────────────────────────────── */
-.brewin-ikigai-guide-offer {
-  border: 1px dashed var(--interactive-accent);
-  border-radius: 8px;
-  background: var(--background-primary);
-  padding: 10px 12px;
-  margin-bottom: 12px;
-}
+.brewin-ikigai-guide-offer { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--background-modifier-border); }
 .brewin-ikigai-guide-offer-title { font-weight: 600; margin-bottom: 2px; }
 .brewin-ikigai-guide-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .brewin-ikigai-guide-count { color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: 600; }
@@ -414,21 +325,15 @@ body.is-phone .brewin-ikigai .brewin-ikigai-history-row { min-height: 44px; }
 .brewin-ikigai-guide-prompts li { margin: 2px 0; }
 .brewin-ikigai-guide-example {
   padding: 3px 11px;
-  border-radius: 14px;
+  border-radius: 6px;
   border: 1px dashed var(--background-modifier-border);
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
-  font-style: italic;
 }
+.brewin-ikigai-guide .brewin-ikigai-chips-label { flex-basis: 56px; }
 .brewin-ikigai-guide-why { margin-top: 4px; font-size: var(--font-ui-smaller); }
 .brewin-ikigai-guide-recap { margin-top: 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
-.brewin-ikigai-guide-overlap {
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-primary);
-  padding: 8px 10px;
-  margin-top: 10px;
-}
+.brewin-ikigai-guide-overlap { padding: 12px 0 4px; margin-top: 10px; border-top: 1px solid var(--background-modifier-border); }
 .brewin-ikigai-guide-overlap-name { font-weight: 600; font-size: var(--font-ui-small); }
 .brewin-ikigai-guide-overlap .brewin-ikigai-field { margin-top: 8px; }
 .brewin-ikigai-guide-nav { margin-top: 16px; }
@@ -442,10 +347,10 @@ body.is-phone .brewin-ikigai .brewin-ikigai-history-row { min-height: 44px; }
   color: var(--text-muted);
   font-size: var(--font-ui-small);
 }
-.brewin-ikigai-overlap-explain { color: var(--text-faint); font-size: var(--font-ui-smaller); margin-bottom: 4px; }
+.brewin-ikigai-overlap-explain { color: var(--text-muted); font-size: var(--font-ui-smaller); margin-bottom: 4px; }
 
 /* ── Moving entries ────────────────────────────────────────────────────────── */
-.brewin-ikigai .brewin-ikigai-grip { cursor: grab; touch-action: none; color: var(--text-faint); }
+.brewin-ikigai button.brewin-ikigai-grip { width: 26px; margin-left: -6px; cursor: grab; touch-action: none; color: var(--text-faint); }
 .brewin-ikigai .brewin-ikigai-grip:active { cursor: grabbing; }
 .brewin-ikigai-entry.is-dragging { opacity: 0.5; }
 .brewin-ikigai-region.is-drop .brewin-ikigai-circle { fill-opacity: 0.4; stroke-width: 4; stroke-dasharray: 8 4; }
@@ -462,7 +367,6 @@ body.is-phone .brewin-ikigai .brewin-ikigai-history-row { min-height: 44px; }
   font-size: var(--font-ui-small);
   box-shadow: var(--shadow-s);
 }
-.brewin-ikigai-hold-hint { margin-top: 10px; font-size: var(--font-ui-smaller); }
 body.is-phone .brewin-ikigai-entry-text { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* ── How filled in it is ───────────────────────────────────────────────────── */
@@ -471,11 +375,11 @@ body.is-phone .brewin-ikigai-entry-text { -webkit-user-select: none; user-select
   width: 100%;
   max-width: 440px;
   height: auto;
-  margin: 10px auto 0;
-  padding: 8px 10px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-primary);
+  margin: 4px auto 0;
+  padding: 8px 0;
+  border: none;
+  border-radius: 0;
+  background: none;
   box-shadow: none;
   color: var(--text-normal);
   white-space: normal;
@@ -484,7 +388,7 @@ body.is-phone .brewin-ikigai-entry-text { -webkit-user-select: none; user-select
 }
 .brewin-ikigai .brewin-ikigai-progress.is-done { cursor: default; }
 .brewin-ikigai-progress-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.brewin-ikigai-progress-bar { height: 6px; border-radius: 3px; background: var(--background-modifier-border); overflow: hidden; }
+.brewin-ikigai-progress-bar { height: 4px; border-radius: 2px; background: var(--background-modifier-border); overflow: hidden; }
 .brewin-ikigai-progress-fill { height: 100%; background: var(--brewin-ikigai-c); }
 .brewin-ikigai-progress-line { margin-top: 6px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .brewin-ikigai-progress.is-done .brewin-ikigai-progress-line { color: var(--text-normal); }
@@ -492,3 +396,35 @@ body.is-phone .brewin-ikigai-entry-text { -webkit-user-select: none; user-select
 body.is-phone .brewin-ikigai-guide-nav .brewin-ikigai-guide-spacer { display: none; }
 body.is-phone .brewin-ikigai .brewin-ikigai-guide-nav .brewin-ikigai-btn { flex: 1 1 auto; }
 body.is-phone .brewin-ikigai .brewin-ikigai-guide-nav .brewin-ikigai-guide-later { order: 2; flex: 1 1 100%; }
+
+/* ── The family look ────────────────────────────────────────────────────────
+   One slim bar, quiet rows, one accent. Colour and lettering come from the theme. */
+.brewin-ikigai-topbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px; min-height: 44px; background: var(--background-primary); }
+.brewin-ikigai-topbar-title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 600; }
+.brewin-ikigai-topbar button.brewin-ikigai-topbar-btn { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.brewin-ikigai-topbar button.brewin-ikigai-topbar-add { margin-left: 4px; background: var(--interactive-accent); color: var(--text-on-accent); }
+.brewin-ikigai-topbar-btn svg { width: 18px; height: 18px; }
+body.is-phone .brewin-ikigai-topbar { min-height: 52px; gap: 0; }
+body.is-phone .brewin-ikigai-topbar button.brewin-ikigai-topbar-btn { width: 44px; height: 44px; }
+body.is-phone .brewin-ikigai-topbar-btn svg { width: 20px; height: 20px; }
+
+/* Windows come up from the bottom, with the main button always in reach. */
+.modal.brewin-ikigai-window > :is(.modal-header, .modal-title) { flex: 0 0 auto; }
+.modal.brewin-ikigai-window .brewin-ikigai-modal-buttons { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; padding: 12px 0; background: var(--modal-background, var(--background-primary)); border-top: 1px solid var(--background-modifier-border); }
+.modal.brewin-ikigai-window .modal-content { padding-bottom: 0; }
+body.is-phone .modal-container > .modal.brewin-ikigai-window { align-self: flex-end; width: 100%; max-width: 100%; margin: 0; border-radius: 12px 12px 0 0; }
+body.is-phone .modal.brewin-ikigai-window .modal-content > h3 { font-size: var(--font-ui-medium); margin: 0 0 8px; }
+body.is-phone .modal.brewin-ikigai-window .brewin-ikigai-modal-buttons button { flex: 1 1 0; min-width: 0; min-height: 48px; height: auto; margin: 0; padding: 4px 8px; line-height: 1.2; white-space: normal; }
+body.is-phone .modal.brewin-ikigai-window .brewin-ikigai-modal-buttons button.mod-cta { flex: 2 1 0; }
+body.is-phone .modal.brewin-ikigai-window .dropdown,
+body.is-phone .modal.brewin-ikigai-window input:is([type="text"], [type="date"], [type="time"], [type="search"]) { font-size: 16px; min-height: 44px; }
+/* A setting's name and its control share a line. */
+body.is-phone .modal.brewin-ikigai-window .setting-item.setting-item { flex-direction: row; align-items: center; }
+body.is-phone .modal.brewin-ikigai-window .setting-item-info { flex: 1 1 45%; }
+body.is-phone .modal.brewin-ikigai-window .setting-item.setting-item .setting-item-control { width: auto; min-width: 0; flex: 0 1 auto; max-width: 52%; }
+/* A date's calendar sits at the left of its box: the date starts after it. */
+.modal.brewin-ikigai-window input[type="date"] { padding-inline-start: 28px; }
+.brewin-ikigai button.brewin-ikigai-grip { cursor: grab; }
+body.is-phone .brewin-ikigai button.brewin-ikigai-icon-btn { width: 44px; height: 44px; }
+body.is-phone .brewin-ikigai button.brewin-ikigai-grip { width: 32px; min-width: 32px; }
+body.is-phone .brewin-ikigai-modal .brewin-ikigai-chips-label { flex-basis: auto; }

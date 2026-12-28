@@ -25,7 +25,7 @@ To install by hand, copy `main.js`, `manifest.json` and `styles.css` from the la
 
 1. Tap the target icon in the ribbon. If there's no note yet, the plugin offers to create it.
 2. Take the guided fill, or tap a circle and add to it.
-3. Put an entry in a second circle with *Also in*. That's how overlaps form.
+3. Tap an entry and put it in a second circle with *Also in*. That's how overlaps form.
 4. Tap the centre and write your ikigai in one sentence.
 
 ---
@@ -44,8 +44,9 @@ tapped.
 - An entry written under two circles is in their overlap. The overlap statements and the centre
   sentence are always your own words.
 - Each overlap says in a line what it is, and what it lacks without the other two circles.
-- **Move an entry:** drag its ⠿ grip onto a circle, or tap the grip for a menu.
-- **Edit an entry:** click it, or right-click for the menu. On a phone, hold it.
+- **Move an entry:** drag its grip onto a circle, or choose one from its ⋯ menu.
+- **Tap an entry** to unfold its other circles and what it serves.
+- **Edit an entry** from its ⋯ menu, by right-clicking, or by holding it on a phone.
 - A bar per circle shows how filled in it is. Three different entries fill a circle. Tap the bar to
   pick up the guide there.
 
